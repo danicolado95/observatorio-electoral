@@ -1,0 +1,2 @@
+
+#partidos .profile-row{grid-template-columns:minmax(90px,1fr) minmax(50px,1.2fr) 62px}#partidos .profile-row>span{overflow-wrap:anywhere}#partidos .panel-heading{flex-wrap:wrap}#partidos h3{overflow-wrap:anywhere}@media(max-width:530px){#partidos .profile-row{grid-template-columns:minmax(90px,1fr) minmax(40px,.8fr) 60px;gap:7px}}

@@ -1,37 +1,53 @@
 # Atlas Electoral
 
-Plataforma interactiva de análisis y divulgación electoral.
+Atlas interactivo de las elecciones en España. Reúne resultados por circunscripción, seguimiento de encuestas y análisis del electorado a partir del CIS.
 
-## Dónde trabajar
+**[Abrir el Atlas Electoral](https://danicolado95.github.io/observatorio-electoral/)**
 
-Carpeta canónica local: `C:\Users\danie\OneDrive\Escritorio\GUIA ELECCIONES\observatorio-electoral`.
-Abre esta carpeta en VS Code y GitHub Desktop. Las otras copias se conservan como referencia: no alternes entre ellas para editar.
+## Fuentes y metodología
 
-Rama de trabajo actual: `integrar-radiografias-cis3582`. PR #8 en borrador, dirigida a `main`.
-No trabajar directamente sobre `main`, ni fusionar la PR hasta revisar y autorizar su publicación.
-`desarrollo` contiene otra línea de trabajo: no mezclarla automáticamente con esta rama.
+| Sección | Fuente y tratamiento |
+| --- | --- |
+| Mapa | Resultados definitivos del Congreso del 23J publicados en el [BOE](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2023-18907) y [corrección oficial](https://www.boe.es/buscar/doc.php?id=BOE-A-2023-19537). La web carga los resultados y el reparto de escaños de sus JSON versionados. La geometría provincial procede de [Click That ’Hood](https://github.com/codeforgermany/click_that_hood/blob/main/public/data/spain-provinces.geojson). |
+| Radar | El gráfico carga el [histórico publicado](https://raw.githubusercontent.com/danicolado95/observatorio-electoral/radar-pruebas/data/radar.json). El flujo combina fuentes de Wikipedia y Electográfica, conserva el último histórico validado y comprueba la integración antes de publicar. Las fechas de campo y las fichas de cada sondeo son la referencia para comparar encuestas. |
+| Radiografías, Electorado y Abstención | [Barómetro del CIS de octubre de 2026](https://www.cis.es/es/estudios/barometro-de-octubre-2026), estudio 3582. Las distribuciones de las radiografías usan el peso `PESO` y agrupan por intención directa `INTENCIONGR`. La interfaz muestra bases válidas y efectivas y avisa cuando son pequeñas. Consulta la [metodología de las radiografías](preview-radar/RADIOGRAFIAS-CIS3582.md) y los [scripts de análisis](analisis-cis/scripts/). |
+| Evolución de preocupaciones | La serie se sirve desde el [JSON versionado](analisis-cis/datos-procesados/evolucion-preocupaciones.json), con las notas y categorías de cada perspectiva. |
 
-## Carpetas
+La interfaz acompaña los escenarios hipotéticos y las visualizaciones de demostración con sus avisos. Las distribuciones ponderadas del CIS describen las respuestas del estudio.
 
-- `preview-radar/`: prototipo web activo, con Partidos, radar y mapa.
-- `analisis-cis/`: proyecto RStudio, scripts y resultados reproducibles del CIS.
-- `analisis-cis/datos-originales/`: microdatos locales; excluidos de Git.
-- `docs/`: documentación del proyecto y recuperación.
-- `js/`, `radar-pruebas/`, `test/` y HTML de la raíz: material anterior conservado. No mover sin revisar sus enlaces.
-- `data/` y `scripts/` de la raíz: archivos locales previos sin seguimiento; pendientes de inventariar y revisar antes de incorporarlos.
+## Estructura
 
-## Retomar cada día
+| Ruta | Responsabilidad |
+| --- | --- |
+| `index.html`, `assets/css/` | Entrada de GitHub Pages, navegación por fragmentos y estilos de la portada. |
+| `preview-radar/` | Módulos de visualización, estilos por sección, servidor local y pruebas. También conserva su entrada HTML histórica. |
+| `radiografias-cis.js`, `data/`, JSON de la raíz | Integración de radiografías y datos que carga la entrada pública. |
+| `analisis-cis/` | Proyecto R, código de análisis, resultados exportados y datos procesados. |
+| `radar-pruebas/`, `atlas_mapa_*.html` | Vista del radar de pruebas y vistas históricas del mapa con URL propia. |
+| `docs/` | Documentación de mantenimiento y recuperación. |
+| `.github/workflows/` | Validación diaria en `desarrollo` y publicación de datos en la rama `radar-pruebas` mediante el motor fijado en el workflow. |
 
-1. En GitHub Desktop, selecciona este repositorio y comprueba la ruta con Repository > Show in Explorer. Mantén la rama `integrar-radiografias-cis3582` mientras se revisa la PR #8.
-2. Pulsa Fetch origin. Si hay cambios remotos, revisa los cambios locales antes de Pull. Si Desktop propone guardar cambios en stash, detente y revisa qué queda pendiente.
-3. Para análisis, abre `analisis-cis/analisis-cis.Rproj`. Para web, abre la raíz en VS Code y usa Live Server sobre `preview-radar/index.html`; entra en `#partidos`. No abras el HTML directamente desde el Explorador.
-4. Revisa las diferencias, comprueba la web y crea commits pequeños con descripción clara. No selecciones archivos desconocidos ni datos originales.
-5. Usa Push origin para respaldar los commits. Continúa revisando la PR en borrador; fusionar es un paso separado que requiere decisión del propietario.
+## Reproducción local
 
-## R y pruebas
+Desde la raíz de un clon, con Node.js 22 o posterior:
 
-Consulta `analisis-cis/README.md` para regenerar el JSON y copiarlo a la web tras validarlo.
-La metodología y pruebas web están en `preview-radar/RADIOGRAFIAS-CIS3582.md`.
-El estado de recuperación, copias y limpieza pendiente está en `docs/RECUPERACION-2026-11-05.md`.
+```sh
+node preview-radar/serve.cjs
+```
 
-No borres stashes ni otras copias hasta comparar el trabajo y disponer de respaldo independiente.
+Abre [la portada local](http://127.0.0.1:8092/). Leaflet, la geometría, las tipografías y el histórico actualizado del Radar se descargan por red. GitHub Pages sirve los archivos estáticos directamente.
+
+Para ejecutar las pruebas existentes con Microsoft Edge instalado, desde PowerShell:
+
+```powershell
+npm.cmd install --prefix ../atlas-qa playwright@1.58.2
+$env:NODE_PATH = (Resolve-Path ../atlas-qa/node_modules).Path
+node --test preview-radar/tests/evolucion-cis.test.mjs
+if ($LASTEXITCODE) { throw 'Fallaron las pruebas de evolución CIS' }
+Get-ChildItem preview-radar/tests/*.spec.cjs | ForEach-Object {
+    node $_.FullName
+    if ($LASTEXITCODE) { throw "Falló $($_.Name)" }
+}
+```
+
+Para regenerar las radiografías, descarga los microdatos del estudio 3582 y sigue la [guía del proyecto R](analisis-cis/README.md). Git excluye los microdatos originales y los archivos locales de entorno.
